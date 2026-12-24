@@ -81,7 +81,8 @@ export const useAuthStore = defineStore('auth', {
     async ensureSession() {
       if (!this.token) return false
       try {
-        await api('/states', { token: this.token })
+        // /states is public now, so a dead token would still look valid there.
+        await api('/towns', { token: this.token })
         return true
       } catch (error) {
         if (error.status === 401) this.logout()

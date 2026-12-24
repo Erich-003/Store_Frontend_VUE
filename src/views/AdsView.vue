@@ -5,7 +5,7 @@
         <h1 class="page-title">Anuncios</h1>
         <p class="muted mb-0">Busca por nombre, precio, categoría o lugar.</p>
       </div>
-      <v-btn color="secondary" to="/anuncios/nuevo">Publicar anuncio</v-btn>
+      <v-btn v-if="auth.isLoggedIn" color="secondary" to="/anuncios/nuevo">Publicar anuncio</v-btn>
     </div>
 
     <v-card class="mb-4 pa-4">
@@ -39,9 +39,6 @@
     </v-card>
 
     <v-alert v-if="error" type="error" variant="tonal" class="mb-4">{{ error }}</v-alert>
-    <v-alert v-else-if="!auth.isAdmin" type="info" variant="tonal" class="mb-4">
-      Aquí ves tus anuncios. Para encontrar los de otras personas, escribe un nombre y pulsa Buscar.
-    </v-alert>
 
     <div v-if="loading" class="muted">Cargando anuncios...</div>
     <div v-else-if="!ads.length" class="muted">No hay anuncios con esos datos.</div>
@@ -93,19 +90,30 @@ watch(() => filters.state_id, async (stateId) => {
   filters.town_id = null
   towns.value = []
   if (!stateId) return
-  const payload = await api('/towns/state', { token: auth.token, query: { state_id: stateId } })
-  towns.value = payload.data || []
+  try {
+    const payload = await api('/towns/state', { token: auth.token || undefined, query: { state_id: stateId } })
+    towns.value = payload.data || []
+  } catch (err) {
+    error.value = err.message
+  }
 })
 
-function matchesExtraFilters(ad) {
-  if (filters.status && ad.status !== filters.status) return false
-  if (filters.min_price !== '' && Number(ad.price) < Number(filters.min_price)) return false
-  if (filters.max_price !== '' && Number(ad.price) > Number(filters.max_price)) return false
-  const category = categories.value.find((item) => item.category_id === filters.category_id)
-  if (category && ad.category_name !== category.name) return false
-  const town = towns.value.find((item) => item.town_id === filters.town_id)
-  if (town && cleanName(ad.town_name) !== cleanName(town.name)) return false
-  return true
+async function loadLookups() {
+  const [categoryPayload, statePayload] = await Promise.all([
+    api('/categories/show_all', { token: auth.token || undefined }),
+    api('/states', { token: auth.token || undefined }),
+  ])
+  const parents = categoryPayload.data || []
+  const children = []
+  for (const parent of parents) {
+    const sub = await api('/categories/sub', {
+      token: auth.token || undefined,
+      query: { category_id: parent.category_id },
+    })
+    ;(sub.data || []).forEach((child) => children.push({ ...child, name: `${parent.name} / ${child.name}` }))
+  }
+  categories.value = parents.concat(children)
+  states.value = statePayload.data || []
 }
 
 async function load() {
@@ -113,7 +121,7 @@ async function load() {
   error.value = ''
   try {
     const payload = await api('/ads', {
-      token: auth.token,
+      token: auth.token || undefined,
       query: {
         text: filters.text,
         status: filters.status,
@@ -125,21 +133,9 @@ async function load() {
         per_page: perPage,
       },
     })
-    let rows = payload.data || []
-    hasNext.value = rows.length === perPage
-
-    if (!auth.isAdmin && filters.text) {
-      try {
-        const found = await api('/ads/search', { token: auth.token, query: { name: filters.text } })
-        const seen = new Set(rows.map((ad) => ad.id))
-        const extra = (found.data || []).filter((ad) => !seen.has(ad.id) && matchesExtraFilters(ad))
-        rows = rows.concat(extra)
-      } catch (err) {
-        if (err.status !== 404) throw err
-      }
-    }
-
+    const rows = payload.data || []
     ads.value = rows
+    hasNext.value = rows.length === perPage
   } catch (err) {
     error.value = err.message
     ads.value = []
@@ -170,18 +166,11 @@ function changePage(next) {
 }
 
 onMounted(async () => {
-  const [categoryPayload, statePayload] = await Promise.all([
-    api('/categories/show_all', { token: auth.token }),
-    api('/states', { token: auth.token }),
-  ])
-  const parents = categoryPayload.data || []
-  const children = []
-  for (const parent of parents) {
-    const sub = await api('/categories/sub', { token: auth.token, query: { category_id: parent.category_id } })
-    ;(sub.data || []).forEach((child) => children.push({ ...child, name: `${parent.name} / ${child.name}` }))
+  try {
+    await loadLookups()
+  } catch (err) {
+    error.value = err.message
   }
-  categories.value = parents.concat(children)
-  states.value = statePayload.data || []
   await load()
 })
 </script>

@@ -26,7 +26,7 @@ npm run dev
 
 Abre `http://localhost:5173` en el navegador.
 
-Para ver anuncios hay que entrar con una cuenta. El catálogo pide un inicio de sesión.
+Cualquier persona puede ver, buscar y filtrar anuncios sin entrar. Publicar, cambiar un anuncio, el perfil y la administración piden una cuenta.
 
 ## Cuenta de prueba local
 
@@ -39,9 +39,10 @@ Esa cuenta es de administración.
 
 ## Uso rápido
 
-1. Crea una cuenta o entra con tu teléfono y contraseña.
+1. Abre **Anuncios** para ver el catálogo, aunque no hayas entrado.
 2. Busca anuncios por nombre, precio, categoría o municipio.
-3. Publica un anuncio con fotos desde **Publicar**.
-4. Revisa o cambia tus datos en **Mi perfil**.
+3. Entra o crea una cuenta para publicar, cambiar tus anuncios o ver tu perfil.
+4. Publica un anuncio con fotos desde **Publicar**.
+5. Revisa o cambia tus datos en **Mi perfil**.
 
 La administración aparece solo si tu cuenta tiene ese permiso.

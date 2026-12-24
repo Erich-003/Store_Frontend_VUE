@@ -27,14 +27,42 @@ const ads = ref([])
 const loading = ref(false)
 const error = ref('')
 
+async function listCatalog() {
+  const rows = []
+  let page = 1
+  while (page <= 20) {
+    const payload = await api('/ads', {
+      token: auth.token,
+      query: { page, per_page: 100 },
+    })
+    const chunk = payload.data || []
+    rows.push(...chunk)
+    if (chunk.length < 100) break
+    page += 1
+  }
+  return rows
+}
+
 onMounted(async () => {
   loading.value = true
   try {
-    const payload = await api('/ads', {
-      token: auth.token,
-      query: auth.isAdmin ? { user_id: auth.user.user_id, per_page: 100 } : { per_page: 100 },
-    })
-    ads.value = payload.data || []
+    if (auth.isAdmin) {
+      const payload = await api('/ads', {
+        token: auth.token,
+        query: { user_id: auth.user.user_id, per_page: 100 },
+      })
+      ads.value = payload.data || []
+      return
+    }
+
+    // The public list no longer includes the owner, so each ad is opened to keep only this account's ads.
+    const listed = await listCatalog()
+    const mine = []
+    for (const ad of listed) {
+      const detail = await api(`/ads/${ad.id}`, { token: auth.token })
+      if (detail.data?.contact?.id === auth.user.user_id) mine.push(ad)
+    }
+    ads.value = mine
   } catch (err) {
     error.value = err.message
   } finally {

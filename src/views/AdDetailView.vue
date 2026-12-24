@@ -60,12 +60,15 @@ const confirmDelete = ref(false)
 const deleting = ref(false)
 
 const pictures = computed(() => ad.value?.pictures || [])
-const canEdit = computed(() => auth.isAdmin || ad.value?.contact?.id === auth.user?.user_id)
+const canEdit = computed(() => {
+  if (!auth.isLoggedIn || !ad.value) return false
+  return auth.isAdmin || ad.value.contact?.id === auth.user?.user_id
+})
 
 onMounted(async () => {
   loading.value = true
   try {
-    const payload = await api(`/ads/${route.params.id}`, { token: auth.token })
+    const payload = await api(`/ads/${route.params.id}`, { token: auth.token || undefined })
     ad.value = payload.data
   } catch (err) {
     error.value = err.message

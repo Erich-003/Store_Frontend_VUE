@@ -3,7 +3,8 @@
     <h1 class="page-title mb-1">{{ isEdit ? 'Editar anuncio' : 'Publicar anuncio' }}</h1>
     <p class="muted mb-4">Completa los datos. Las fotos son opcionales.</p>
     <v-alert v-if="error" type="error" variant="tonal" class="mb-4">{{ error }}</v-alert>
-    <v-card class="pa-4">
+    <div v-if="loading" class="muted">Cargando datos del anuncio...</div>
+    <v-card v-else class="pa-4">
       <v-form @submit.prevent="submit">
         <v-text-field v-model="form.name" label="Título" class="mb-2" />
         <v-text-field v-model="form.price" label="Precio" type="number" min="0" step="0.01" class="mb-2" />
@@ -29,7 +30,7 @@
         <v-checkbox v-if="isEdit" v-model="replaceImages" label="Cambiar las fotos actuales por las nuevas" hide-details class="mb-4" />
 
         <div class="d-flex ga-2">
-          <v-btn type="button" color="primary" :loading="saving" @click="submit">{{ isEdit ? 'Guardar cambios' : 'Publicar' }}</v-btn>
+          <v-btn type="button" color="primary" :loading="saving" :disabled="loading" @click="submit">{{ isEdit ? 'Guardar cambios' : 'Publicar' }}</v-btn>
           <v-btn variant="text" to="/mis-anuncios">Cancelar</v-btn>
         </div>
       </v-form>
@@ -51,6 +52,7 @@ const router = useRouter()
 const isEdit = computed(() => Boolean(route.params.id))
 const statuses = AD_STATUSES
 const error = ref('')
+const loading = ref(true)
 const saving = ref(false)
 const files = ref([])
 const replaceImages = ref(false)
@@ -131,6 +133,9 @@ async function submit() {
   error.value = ''
   saving.value = true
   try {
+    if (!form.name.trim() || form.price === '' || !form.description.trim() || !form.category_id || !form.town_id) {
+      throw new Error('Completa el título, el precio, la descripción, la categoría y el municipio.')
+    }
     const body = {
       name: form.name.trim(),
       price: Number(form.price),
@@ -168,6 +173,8 @@ onMounted(async () => {
     if (isEdit.value) await loadAd()
   } catch (err) {
     error.value = err.message
+  } finally {
+    loading.value = false
   }
 })
 </script>

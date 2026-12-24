@@ -4,9 +4,9 @@ import { useAuthStore } from '../stores/auth'
 const routes = [
   { path: '/entrar', name: 'login', component: () => import('../views/LoginView.vue'), meta: { guest: true } },
   { path: '/registro', name: 'register', component: () => import('../views/RegisterView.vue'), meta: { guest: true } },
-  { path: '/', name: 'ads', component: () => import('../views/AdsView.vue'), meta: { auth: true } },
+  { path: '/', name: 'ads', component: () => import('../views/AdsView.vue') },
   { path: '/anuncios/nuevo', name: 'ad-new', component: () => import('../views/AdFormView.vue'), meta: { auth: true } },
-  { path: '/anuncios/:id', name: 'ad-detail', component: () => import('../views/AdDetailView.vue'), meta: { auth: true } },
+  { path: '/anuncios/:id', name: 'ad-detail', component: () => import('../views/AdDetailView.vue') },
   { path: '/anuncios/:id/editar', name: 'ad-edit', component: () => import('../views/AdFormView.vue'), meta: { auth: true } },
   { path: '/mis-anuncios', name: 'my-ads', component: () => import('../views/MyAdsView.vue'), meta: { auth: true } },
   { path: '/perfil', name: 'profile', component: () => import('../views/ProfileView.vue'), meta: { auth: true } },
