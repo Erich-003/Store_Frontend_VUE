@@ -116,22 +116,29 @@ async function loadLookups() {
   states.value = statePayload.data || []
 }
 
+function catalogQuery() {
+  const query = {
+    text: filters.text,
+    status: filters.status,
+    category_id: filters.category_id,
+    min_price: filters.min_price,
+    max_price: filters.max_price,
+    page: page.value,
+    per_page: perPage,
+  }
+  // GET /ads filters one town with town_id and a whole province with state_id.
+  if (filters.town_id) query.town_id = filters.town_id
+  else if (filters.state_id) query.state_id = filters.state_id
+  return query
+}
+
 async function load() {
   loading.value = true
   error.value = ''
   try {
     const payload = await api('/ads', {
       token: auth.token || undefined,
-      query: {
-        text: filters.text,
-        status: filters.status,
-        category_id: filters.category_id,
-        town_id: filters.town_id,
-        min_price: filters.min_price,
-        max_price: filters.max_price,
-        page: page.value,
-        per_page: perPage,
-      },
+      query: catalogQuery(),
     })
     const rows = payload.data || []
     ads.value = rows

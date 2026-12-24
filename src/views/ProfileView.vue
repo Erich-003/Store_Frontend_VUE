@@ -70,7 +70,8 @@ async function remove() {
   deleting.value = true
   try {
     await auth.deleteAccount()
-    router.push('/entrar')
+    confirm.value = false
+    await router.push('/entrar')
   } catch (err) {
     error.value = err.message
     confirm.value = false

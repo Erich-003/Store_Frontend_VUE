@@ -37,8 +37,27 @@ const password = ref('')
 const error = ref('')
 const loading = ref(false)
 
+function validate() {
+  const cleanName = name.value.trim()
+  const cleanPhone = phone.value.trim()
+  const cleanEmail = email.value.trim()
+  if (!cleanName || !cleanPhone || !cleanEmail || !password.value) {
+    return 'Completa el nombre, el teléfono, el correo y la contraseña.'
+  }
+  if (cleanName.length < 2) return 'El nombre debe tener al menos 2 caracteres.'
+  if (!/^[\d\s\-+()]{8,20}$/.test(cleanPhone)) return 'El teléfono no tiene un formato válido.'
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return 'El correo no tiene un formato válido.'
+  if (password.value.length < 4) return 'La contraseña debe tener al menos 4 caracteres.'
+  return ''
+}
+
 async function submit() {
   error.value = ''
+  const problem = validate()
+  if (problem) {
+    error.value = problem
+    return
+  }
   loading.value = true
   try {
     await auth.register({
