@@ -25,7 +25,13 @@
           class="mb-2"
         />
         <div v-if="previews.length" class="d-flex flex-wrap ga-2 mb-4">
-          <v-img v-for="(preview, index) in previews" :key="index" :src="preview" width="96" height="96" cover class="rounded" />
+          <img
+            v-for="preview in previews"
+            :key="preview"
+            :src="preview"
+            alt="Vista previa de la foto"
+            class="photo-preview"
+          />
         </div>
         <v-checkbox v-if="isEdit" v-model="replaceImages" label="Cambiar las fotos actuales por las nuevas" hide-details class="mb-4" />
 
@@ -39,7 +45,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
 import { useAuthStore } from '../stores/auth'
@@ -57,6 +63,7 @@ const saving = ref(false)
 const files = ref([])
 const replaceImages = ref(false)
 const existingImages = ref([])
+const selectedPreviews = ref([])
 const categories = ref([])
 const states = ref([])
 const towns = ref([])
@@ -75,9 +82,19 @@ const categoryItems = computed(() => categories.value.map((item) => ({ title: it
 const stateItems = computed(() => states.value.map((item) => ({ title: cleanName(item.name), value: item.state_id })))
 const townItems = computed(() => towns.value.map((item) => ({ title: cleanName(item.name), value: item.town_id })))
 const previews = computed(() => {
-  if (files.value?.length) return []
-  return existingImages.value.map((item) => imageSrc(item))
+  if (selectedPreviews.value.length) return selectedPreviews.value
+  return existingImages.value.map((item) => imageSrc(item)).filter(Boolean)
 })
+
+function chosenFiles(value) {
+  if (!value) return []
+  return (Array.isArray(value) ? value : [value]).filter((item) => item instanceof File)
+}
+
+function clearSelectedPreviews() {
+  selectedPreviews.value.forEach((url) => URL.revokeObjectURL(url))
+  selectedPreviews.value = []
+}
 
 watch(stateId, async (id) => {
   towns.value = []
@@ -88,7 +105,10 @@ watch(stateId, async (id) => {
 })
 
 watch(files, (value) => {
-  if (value?.length) replaceImages.value = true
+  clearSelectedPreviews()
+  const chosen = chosenFiles(value)
+  selectedPreviews.value = chosen.map((file) => URL.createObjectURL(file))
+  if (chosen.length) replaceImages.value = true
 })
 
 async function loadCatalog() {
@@ -145,7 +165,7 @@ async function submit() {
       town_id: form.town_id,
     }
     if (!isEdit.value || replaceImages.value) {
-      const chosen = Array.from(files.value || [])
+      const chosen = chosenFiles(files.value)
       if (chosen.length > 8) throw new Error('Puedes subir hasta 8 fotos.')
       body.images = []
       for (const file of chosen) body.images.push(await fileToApiImage(file))
@@ -167,6 +187,10 @@ async function submit() {
   }
 }
 
+onBeforeUnmount(() => {
+  clearSelectedPreviews()
+})
+
 onMounted(async () => {
   try {
     await loadCatalog()
@@ -178,3 +202,13 @@ onMounted(async () => {
   }
 })
 </script>
+
+<style scoped>
+.photo-preview {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #e7e2da;
+}
+</style>

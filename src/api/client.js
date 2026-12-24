@@ -1,3 +1,5 @@
+import { spanishApiMessage } from '../utils/messages'
+
 const API_ROOT = `${(import.meta.env.VITE_API_BASE_URL || 'http://localhost:9292').replace(/\/$/, '')}/api/v1`
 
 export class ApiError extends Error {
@@ -54,7 +56,7 @@ export async function api(path, { method = 'GET', query, body, token } = {}) {
 
   if (!response.ok) {
     throw new ApiError(
-      readMessage(payload, 'No se pudo completar la acción.'),
+      spanishApiMessage(readMessage(payload, 'No se pudo completar la acción.'), response.status),
       response.status,
       payload?.code || 'ERROR',
     )
